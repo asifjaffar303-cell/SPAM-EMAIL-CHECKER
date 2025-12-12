@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spam Email Checker</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f7f7f7; margin: 0; padding: 20px; }
+    .container { max-width: 900px; margin: auto; background: #fff; padding: 20px; border-radius: 10px; }
+    textarea { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #ccc; resize: none; }
+    button { padding: 10px 20px; margin-right: 10px; border: none; border-radius: 6px; cursor: pointer; }
+    .btn-main { background: #4f46e5; color: #fff; }
+    .btn { background: #ddd; }
+    .report-box { background: #fafafa; padding: 15px; margin-top: 20px; border-radius: 8px; border: 1px solid #ddd; }
+    .title { font-size: 24px; font-weight: bold; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="title">Spam Email Checker</div>
+
+    <label>Paste Email Content:</label>
+    <textarea id="emailInput" rows="10" placeholder="Paste email headers + body..."></textarea>
+
+    <div style="margin-top: 10px;">
+      <button class="btn-main" onclick="analyzeEmail()">Analyze</button>
+      <button class="btn" onclick="clearAll()">Clear</button>
+      <button class="btn" onclick="sampleEmail()">Sample Email</button>
+    </div>
+
+    <div id="report" class="report-box" style="display:none;"></div>
+  </div>
+
+  <script>
+    function analyzeEmail() {
+      let raw = document.getElementById('emailInput').value;
+      if (!raw.trim()) { alert('Please paste an email first.'); return; }
+
+      let score = 0;
+      let findings = [];
+      let lower = raw.toLowerCase();
+
+      const spamWords = ["win","won","prize","urgent","act now","click here","limited time","exclusive","free","lottery","password","verify","account suspended"];
+      const links = raw.match(/https?:\/\/[\w\-\.%:@\/?&=+#,~]+/gi) || [];
+
+      spamWords.forEach(w => { if (lower.includes(w)) { score += 5; findings.push("Contains spam word: " + w); } });
+
+      if (links.length > 0) {
+        score += links.length * 3;
+        findings.push("Contains " + links.length + " link(s)");
+      }
+
+      if (lower.includes("!!!")) { score += 8; findings.push("Excessive exclamation marks"); }
+      if (lower.includes("verify your account")) { score += 12; findings.push("Requests account verification"); }
+
+      let verdict = "Likely Safe";
+      if (score >= 60) verdict = "High Spam Risk";
+      else if (score >= 30) verdict = "Suspicious";
+
+      let reportBox = document.getElementById('report');
+      reportBox.style.display = 'block';
+      reportBox.innerHTML = `
+        <h3>Spam Score: ${score}/100</h3>
+        <strong>Verdict:</strong> ${verdict}<br><br>
+        <strong>Findings:</strong>
+        <ul>${findings.map(f => `<li>${f}</li>`).join('')}</ul>
+      `;
+    }
+
+    function clearAll() {
+      document.getElementById('emailInput').value = '';
+      document.getElementById('report').style.display = 'none';
+    }
+
+    function sampleEmail() {
+      let s = `From: "PayPal" <service@paypal-security.fake.com>
+Subject: IMPORTANT! VERIFY YOUR ACCOUNT NOW!!!
+
+Dear customer,
+We detected unusual activity. Verify your account immediately:
+https://paypal.verify.fake.com/login?token=123456
+
+Failure to do so will suspend your account.`;
+
+      document.getElementById('emailInput').value = s;
+      analyzeEmail();
+    }
+  </script>
+</body>
+</html>
